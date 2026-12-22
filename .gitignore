@@ -1,5 +1,6 @@
 # Python
 .venv/
+.venv-packaging/
 __pycache__/
 *.py[cod]
 *.so
@@ -7,6 +8,12 @@ __pycache__/
 # Local config / secrets
 .env
 .env.local
+*.key
+!packaging/updater/church-cap-updater-public.key
+*.pem
+*.p12
+*.pfx
+operator_auth*.json
 data/
 certs/
 
