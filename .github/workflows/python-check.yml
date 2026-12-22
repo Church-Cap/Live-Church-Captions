@@ -26,10 +26,10 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - name: Install PortAudio for sounddevice
+      - name: Install Linux audio dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libportaudio2
+          sudo apt-get install -y --no-install-recommends libportaudio2 pulseaudio pulseaudio-utils
       - name: Install packaged runtime and test client
         run: |
           python -m pip install --upgrade "pip==26.1.2" "setuptools<82" wheel
@@ -40,7 +40,12 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q app engine tests
       - name: Run unit tests
-        run: python -m unittest discover -s tests
+        run: |
+          # PortAudio initializes PulseAudio on import, even for synthetic samples.
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
+          python -c "import sounddevice; print(sounddevice.get_portaudio_version())"
+          python -m unittest discover -s tests
 
   security:
     name: Source and dependency checks
