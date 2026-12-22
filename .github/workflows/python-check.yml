@@ -1,22 +1,83 @@
-name: Python checks
+name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Supersede older commits on the same PR. Keep separate main and manual runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   compile:
+    name: Python 3.12 tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - name: Install dependencies
+      - name: Install PortAudio for sounddevice
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Compile application
-        run: python -m compileall app tests
-      - name: Run tests
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libportaudio2
+      - name: Install packaged runtime and test client
+        run: |
+          python -m pip install --upgrade "pip==26.1.2" "setuptools<82" wheel
+          # Match the desktop release's PyTorch version without downloading CUDA.
+          python -m pip install -r requirements-packaged.txt "httpx2==2.18.1" \
+            "torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.13.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=4ca4a9394b0c771238a4f73590fdbbc4debad85ed0fa63d026ae1b085da7d6e2"
+          python -m pip check
+      - name: Compile Python sources
+        run: python -m compileall -q app engine tests
+      - name: Run unit tests
         run: python -m unittest discover -s tests
+
+  security:
+    name: Source and dependency checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Check tracked files and local credentials
+        run: |
+          python scripts/check-repository-hygiene.py
+          # Only the public updater key may be checked in. The scanner above
+          # still inspects its contents for private key material.
+          sensitive_files="$(find . -path './.git' -prune -o -path './packaging/updater/church-cap-updater-public.key' -prune -o \
+            -type f \( -name '.env' -o -name 'operator_auth*.json' -o -name '*.key' -o -name '*.pem' \) -print)"
+          if [[ -n "$sensitive_files" ]]; then
+            printf 'Unexpected local files found:\n%s\n' "$sensitive_files"
+            exit 1
+          fi
+      - name: Install audit tools
+        run: python -m pip install --upgrade "pip==26.1.2" "bandit==1.9.4" "pip-audit==2.10.1"
+      - name: Check for high-severity findings with Bandit
+        run: bandit --quiet --recursive --severity-level high app
+      - name: Test dependency review rules
+        run: python -m unittest discover -s .github/ci
+      - name: Audit packaged dependencies
+        # Only the seven reviewed IDs in docs/project/V0.9.0_DEPENDENCY_AUDIT.md.
+        # The two model-loading exceptions depend on immutable revision pins.
+        run: |
+          status=0
+          pip-audit --requirement requirements-packaged.txt --format json --output "$RUNNER_TEMP/audit.json" \
+            --ignore-vuln PYSEC-2025-217 --ignore-vuln PYSEC-2026-2288 \
+            --ignore-vuln PYSEC-2026-2289 --ignore-vuln PYSEC-2026-2290 \
+            --ignore-vuln PYSEC-2026-3929 --ignore-vuln PYSEC-2026-4174 \
+            --ignore-vuln PYSEC-2026-3075 || status=$?
+          python .github/ci/review_audit.py "$RUNNER_TEMP/audit.json" "$status"
