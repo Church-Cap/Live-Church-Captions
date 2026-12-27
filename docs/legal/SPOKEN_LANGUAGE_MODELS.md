@@ -10,7 +10,7 @@ The review conclusion for the packs below is: **No obvious commercial prohibitio
 
 | Caption language | Spoken locale | Upstream voice/model | Download | Licence recorded by model card | Required notice or action |
 |---|---|---|---:|---|---|
-| Chinese (Simplified) | Mandarin (`cmn-CN`) | [Kokoro 82M v1.1 zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) | 147.0 MB shared | Apache-2.0 | Retain the Apache 2.0 licence and applicable notices. |
+| Chinese (Simplified) | Mandarin (`cmn-CN`) | [Kokoro 82M v1.1 zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) | 147.1 MB shared | Apache-2.0 | Retain the Apache 2.0 licence and applicable notices. |
 | Chinese (Traditional, Hong Kong) | Mandarin (`cmn-HK`) | [Kokoro 82M v1.1 zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) | Shared with Simplified Chinese | Apache-2.0 | Retain the Apache 2.0 licence and notices. This is Mandarin speech, not Cantonese. |
 | Catalan | `ca-ES` | [Piper UPC Ona x-low](https://huggingface.co/rhasspy/piper-voices/tree/main/ca/ca_ES/upc_ona/x_low) | 26.5 MB | CC-BY-SA-3.0-ES | Provide attribution and preserve the ShareAlike terms when redistributing or adapting the voice resource. |
 | Spanish | `es-MX` | [Piper Claude high](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX/claude/high) | 67.2 MB | Apache-2.0 | Retain the Apache 2.0 licence and applicable notices. |

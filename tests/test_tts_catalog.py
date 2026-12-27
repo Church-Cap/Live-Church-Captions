@@ -41,7 +41,7 @@ class SpokenLanguageCatalogTests(unittest.TestCase):
                 self.assertTrue(entry["license_id"])
                 self.assertTrue(entry["source_url"].startswith("https://"))
                 self.assertNotIn(entry["source_url"], RETIRED_VOICE_SOURCE_URLS)
-        self.assertEqual(total_download, 716_581_281)
+        self.assertEqual(total_download, 716_632_564)
         self.assertLessEqual(total_installed, 1_700_000_000)
 
     def test_farsi_amir_is_retired_not_in_install_catalog(self):
